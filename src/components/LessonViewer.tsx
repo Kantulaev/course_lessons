@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -20,6 +20,8 @@ import {
   preprocessObsidianEmbeds,
   slugifyHeading,
 } from '../lib/markdown';
+import { isHomeworkMarkdown, parseHomeworkMarkdown } from '../lib/homework';
+import { HomeworkViewer } from './HomeworkViewer';
 
 interface LessonViewerProps {
   selectedFile: FileNode | null;
@@ -51,6 +53,19 @@ export function LessonViewer({
   onOpenSidebar,
 }: LessonViewerProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<'quiz' | 'markdown'>('quiz');
+
+  useEffect(() => {
+    setViewMode('quiz');
+  }, [lesson?.path]);
+
+  const quizSections = useMemo(() => {
+    if (!lesson || !isHomeworkMarkdown(lesson.name)) return [];
+    return parseHomeworkMarkdown(lesson.content);
+  }, [lesson]);
+
+  const isQuizAvailable = quizSections.length > 0;
+  const showQuiz = isQuizAvailable && viewMode === 'quiz';
 
   const headings = useMemo(
     () => (lesson ? extractHeadings(lesson.content) : []),
@@ -121,6 +136,33 @@ export function LessonViewer({
         <div className="flex items-center gap-2 shrink-0">
           {selectedFile?.kind === 'lesson' && (
             <>
+              {isQuizAvailable && (
+                <div className="flex items-center bg-[#EAE3D8] p-0.5 rounded-md">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('quiz')}
+                    className={`px-2 py-1 text-[11.5px] font-medium rounded transition-colors ${
+                      viewMode === 'quiz'
+                        ? 'bg-white text-[#1F1D1A] shadow-xs'
+                        : 'text-[#676056] hover:text-[#1F1D1A]'
+                    }`}
+                  >
+                    {lesson?.path.startsWith('eng/') ? 'Quiz' : 'Тест'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('markdown')}
+                    className={`px-2 py-1 text-[11.5px] font-medium rounded transition-colors ${
+                      viewMode === 'markdown'
+                        ? 'bg-white text-[#1F1D1A] shadow-xs'
+                        : 'text-[#676056] hover:text-[#1F1D1A]'
+                    }`}
+                  >
+                    {lesson?.path.startsWith('eng/') ? 'Text' : 'Текст'}
+                  </button>
+                </div>
+              )}
+
               {/* Font size stepper */}
               <div className="hidden sm:flex items-center border border-[#DDD5C9] bg-white rounded-md overflow-hidden">
                 <button
@@ -278,71 +320,79 @@ export function LessonViewer({
                 </h1>
               </div>
 
-              {/* Rendered Markdown */}
-              <div
-                className="lesson-prose"
-                style={{ fontSize: `${fontSize}px` }}
-              >
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={{
-                    h1: ({ children }) => {
-                      const id = getHeadingId(children);
-                      return <h1 id={id}>{children}</h1>;
-                    },
-                    h2: ({ children }) => {
-                      const id = getHeadingId(children);
-                      return <h2 id={id}>{children}</h2>;
-                    },
-                    h3: ({ children }) => {
-                      const id = getHeadingId(children);
-                      return <h3 id={id}>{children}</h3>;
-                    },
-                    a: ({ href, children }) => {
-                      if (href && href.startsWith('#obsidian-audio:')) {
-                        const rawRef = decodeURIComponent(
-                          href.slice('#obsidian-audio:'.length)
-                        );
-                        const resolved = lesson.resolvedAudioMap[rawRef] ?? null;
+              {/* Quiz mode or rendered Markdown */}
+              {showQuiz ? (
+                <HomeworkViewer
+                  lessonPath={lesson.path}
+                  sections={quizSections}
+                  fontSize={fontSize}
+                />
+              ) : (
+                <div
+                  className="lesson-prose"
+                  style={{ fontSize: `${fontSize}px` }}
+                >
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      h1: ({ children }) => {
+                        const id = getHeadingId(children);
+                        return <h1 id={id}>{children}</h1>;
+                      },
+                      h2: ({ children }) => {
+                        const id = getHeadingId(children);
+                        return <h2 id={id}>{children}</h2>;
+                      },
+                      h3: ({ children }) => {
+                        const id = getHeadingId(children);
+                        return <h3 id={id}>{children}</h3>;
+                      },
+                      a: ({ href, children }) => {
+                        if (href && href.startsWith('#obsidian-audio:')) {
+                          const rawRef = decodeURIComponent(
+                            href.slice('#obsidian-audio:'.length)
+                          );
+                          const resolved = lesson.resolvedAudioMap[rawRef] ?? null;
 
-                        if (resolved) {
-                          return (
-                            <span className="block my-4 p-4 rounded-lg bg-white border border-[#E4DDD2] shadow-xs">
-                              <span className="flex items-center gap-2 text-[12.5px] font-medium text-[#3A342C] mb-2">
-                                <Headphones className="w-4 h-4 text-[#B53A2A]" />
-                                <span>{resolved.split('/').pop()}</span>
+                          if (resolved) {
+                            return (
+                              <span className="block my-4 p-4 rounded-lg bg-white border border-[#E4DDD2] shadow-xs">
+                                <span className="flex items-center gap-2 text-[12.5px] font-medium text-[#3A342C] mb-2">
+                                  <Headphones className="w-4 h-4 text-[#B53A2A]" />
+                                  <span>{resolved.split('/').pop()}</span>
+                                </span>
+                                <audio
+                                  controls
+                                  preload="metadata"
+                                  className="w-full"
+                                  src={`/api/audio?path=${encodeURIComponent(resolved)}`}
+                                />
                               </span>
-                              <audio
-                                controls
-                                preload="metadata"
-                                className="w-full"
-                                src={`/api/audio?path=${encodeURIComponent(resolved)}`}
-                              />
+                            );
+                          }
+
+                          return (
+                            <span className="block my-4 px-4 py-3 rounded-lg bg-[#F5F1EA] border border-[#E4DDD2] text-[13px] text-[#676056]">
+                              <span className="inline-flex items-center gap-2 font-medium text-[#4E473E]">
+                                <Headphones className="w-4 h-4 text-[#8A8174]" />
+                                Audio file not included in repository: {rawRef}
+                              </span>
                             </span>
                           );
                         }
 
                         return (
-                          <span className="block my-4 px-4 py-3 rounded-lg bg-[#F5F1EA] border border-[#E4DDD2] text-[13px] text-[#676056]">
-                            <span className="inline-flex items-center gap-2 font-medium text-[#4E473E]">
-                              <Headphones className="w-4 h-4 text-[#8A8174]" />
-                              Audio file not included in repository: {rawRef}
-                            </span>
-                          </span>
+                          <a href={href} target="_blank" rel="noreferrer">
+                            {children}
+                          </a>
                         );
-                      }
-
-                      return (
-                        <a href={href} target="_blank" rel="noreferrer">
-                          {children}
-                        </a>
-                      );
-                    },
-                  }}
-                >
-                  {processedMarkdown}
-                </ReactMarkdown>
-              </div>
+                      },
+                    }}
+                  >
+                    {processedMarkdown}
+                  </ReactMarkdown>
+                </div>
+              )}
 
               {/* Bottom lesson navigation */}
               <nav className="mt-14 pt-6 border-t border-[#E4DDD2] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -383,7 +433,7 @@ export function LessonViewer({
             </article>
 
             {/* Right Table of Contents rail (wide screens only) */}
-            {headings.length >= 3 && (
+            {!showQuiz && headings.length >= 3 && (
               <aside className="hidden xl:block w-[240px] shrink-0 sticky top-6 max-h-[calc(100vh-6rem)] overflow-y-auto subtle-scroll">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#7A7165] mb-2.5 px-2">
                   <List className="w-3.5 h-3.5" />

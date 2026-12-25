@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   FileText,
   Folder,
   FolderOpen,
@@ -183,6 +184,9 @@ export function Sidebar({
     const isGrammar =
       node.name.toLowerCase().includes('grammar') ||
       node.name.toLowerCase().includes('грамматика');
+    const isHomework =
+      node.name.toLowerCase().includes('домашнее задание') ||
+      node.name.toLowerCase().includes('homework');
 
     return (
       <button
@@ -209,6 +213,12 @@ export function Sidebar({
           <BookOpen
             className={`w-3.5 h-3.5 shrink-0 ${
               isSelected ? 'text-[#B53A2A]' : 'text-[#B53A2A]/75'
+            }`}
+          />
+        ) : isHomework ? (
+          <ClipboardCheck
+            className={`w-3.5 h-3.5 shrink-0 ${
+              isSelected ? 'text-[#B53A2A]' : 'text-[#2F6A49]'
             }`}
           />
         ) : (
