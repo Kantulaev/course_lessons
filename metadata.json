@@ -1,0 +1,6 @@
+{
+  "name": "HSK Course Lessons",
+  "description": "Interactive web reader for the imported HSK 3.0 and New HSK Course Chinese lessons in English and Russian, with full-text search, grammar guides, vocabulary tables, and audio playback.",
+  "requestFramePermissions": [],
+  "capabilities": []
+}
