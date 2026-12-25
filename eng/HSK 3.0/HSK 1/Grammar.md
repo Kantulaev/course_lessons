@@ -438,7 +438,7 @@
         
     3. 我会说中文了。— Wǒ huì shuō Zhōngwén le. — I can speak Chinese now (a new skill has been acquired).
         
-- **“太……了” Pattern (“太………………了”格式)** This fixed exclamation frame wraps around an adjective or feeling verb to express a high degree or strong emotion: "too...", "so...", or "extremely...". In positive expressions like “太好了”, it always conveys enthusiasm and delight.
+- **“太……了” Pattern (“太……了”格式)** This fixed exclamation frame wraps around an adjective or feeling verb to express a high degree or strong emotion: "too...", "so...", or "extremely...". In positive expressions like “太好了”, it always conveys enthusiasm and delight.
     
     1. 太好了！— Tài hǎo le! — Awesome! / That's great!
         
